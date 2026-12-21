@@ -5,6 +5,7 @@ import Button from "../../components/ui/Button.jsx";
 import Card from "../../components/ui/Card.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import { useAdminPortal } from "../../context/AdminPortalContext.jsx";
+import { publishSnsAlert } from "../../services/flaskAwsApi.js";
 
 const inputClasses =
   "min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100";
@@ -28,20 +29,49 @@ export default function AdminNotificationsPage() {
   const [message, setMessage] = useState("");
   const [audience, setAudience] = useState("All Passengers & Drivers");
   const [type, setType] = useState("info");
+  const [sendViaSns, setSendViaSns] = useState(true);
+  const [dispatchNotice, setDispatchNotice] = useState("");
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const visible =
     filter === "unread" ? notifications.filter((n) => n.unread) : notifications;
 
-  function handleSendBroadcast(event) {
+  async function handleSendBroadcast(event) {
     event.preventDefault();
     if (!title.trim() || !message.trim()) return;
+    const cleanTitle = title.trim();
+    const cleanMessage = message.trim();
+
     addNotification({
-      title: title.trim(),
-      message: message.trim(),
+      title: cleanTitle,
+      message: cleanMessage,
       audience,
       type,
     });
+
+    setDispatchNotice("");
+    if (sendViaSns) {
+      try {
+        const res = await publishSnsAlert({
+          title: cleanTitle,
+          message: cleanMessage,
+          routeCode: audience,
+          severity: type,
+        });
+        setDispatchNotice(
+          res.sns?.published
+            ? `Saved in DynamoDB & published to Amazon SNS (MessageId: ${res.sns.messageId}).`
+            : `Saved to Flask store (${res.sns?.note || "SNS local preview"}).`
+        );
+      } catch {
+        setDispatchNotice(
+          "Saved locally in Admin Portal. Flask + Amazon SNS backend (port 5001) was not reachable."
+        );
+      }
+    } else {
+      setDispatchNotice("Saved locally in Admin Portal preview.");
+    }
+
     setTitle("");
     setMessage("");
   }
@@ -207,9 +237,25 @@ export default function AdminNotificationsPage() {
             />
           </div>
 
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={sendViaSns}
+              onChange={(e) => setSendViaSns(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            />
+            Dispatch through Flask + DynamoDB + Amazon SNS (when running)
+          </label>
+
+          {dispatchNotice && (
+            <p role="status" className="rounded-xl bg-brand-50 px-3.5 py-2.5 text-xs font-semibold text-brand-700">
+              {dispatchNotice}
+            </p>
+          )}
+
           <Button type="submit" className="min-h-11 w-full">
             <FiSend size={15} aria-hidden="true" />
-            Add Sample Alert
+            Add &amp; Dispatch Alert
           </Button>
         </form>
       </Card>

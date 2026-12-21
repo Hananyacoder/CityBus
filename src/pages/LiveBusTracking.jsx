@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiNavigation, FiPause, FiPlay, FiRefreshCw } from "react-icons/fi";
+import CloudAwsStatusPanel from "../components/tracking/CloudAwsStatusPanel.jsx";
 import LiveBusMap from "../components/tracking/LiveBusMap.jsx";
 import SelectedBusDetails from "../components/tracking/SelectedBusDetails.jsx";
 import TrackedBusList from "../components/tracking/TrackedBusList.jsx";
@@ -175,12 +176,16 @@ export default function LiveBusTracking() {
             />
           </div>
 
-          <TrackedBusList
-            buses={filteredBuses}
-            selectedBusId={selectedBus?.id || ""}
-            onSelectBus={handleSelectBus}
-            onResetFilters={() => setFilters(INITIAL_FILTERS)}
-          />
+          <div className="space-y-6">
+            <TrackedBusList
+              buses={filteredBuses}
+              selectedBusId={selectedBus?.id || ""}
+              onSelectBus={handleSelectBus}
+              onResetFilters={() => setFilters(INITIAL_FILTERS)}
+            />
+
+            <CloudAwsStatusPanel selectedBus={selectedBus} />
+          </div>
         </div>
       </div>
     </div>

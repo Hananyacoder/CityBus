@@ -1,0 +1,9 @@
+{
+  "TopicName": "citybus-alerts",
+  "DisplayName": "CityBus Transit Alerts",
+  "Region": "ap-south-1",
+  "SupportedProtocols": ["email", "sms"],
+  "Attributes": {
+    "DisplayName": "CityBus Alerts"
+  }
+}

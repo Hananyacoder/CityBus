@@ -1,0 +1,16 @@
+[Unit]
+Description=CityBus Python Flask Gunicorn Service
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/opt/citybus/flask-backend
+Environment="PATH=/opt/citybus/flask-backend/.venv/bin"
+EnvironmentFile=/opt/citybus/flask-backend/.env
+ExecStart=/opt/citybus/flask-backend/.venv/bin/gunicorn --workers 3 --bind 127.0.0.1:5001 wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

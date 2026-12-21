@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CityBus AWS Infrastructure (IAM Role, DynamoDB Tables, SNS Topic, and EC2 Instance)
+
+Parameters:
+  KeyPairName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Description: Existing EC2 KeyPair for SSH access
+  InstanceType:
+    Type: String
+    Default: t3.micro
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Resources:
+  CityBusAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: citybus-alerts
+      DisplayName: CityBus Alerts
+
+  BusesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: citybus-buses
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: busId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: busId
+          KeyType: HASH
+
+  RoutesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: citybus-routes
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: routeId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: routeId
+          KeyType: HASH
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: citybus-alerts
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: alertId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: alertId
+          KeyType: HASH
+
+  CityBusEC2Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: citybus-ec2-flask-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: citybus-dynamodb-sns-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Scan
+                  - dynamodb:Query
+                  - dynamodb:DescribeTable
+                Resource:
+                  - !GetAtt BusesTable.Arn
+                  - !GetAtt RoutesTable.Arn
+                  - !GetAtt AlertsTable.Arn
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                  - sns:Subscribe
+                  - sns:ListSubscriptionsByTopic
+                Resource: !Ref CityBusAlertsTopic
+
+  CityBusEC2InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref CityBusEC2Role
+
+  CityBusSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow HTTP (80) and SSH (22) for CityBus EC2 Flask server
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 0.0.0.0/0
+
+  CityBusEC2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref LatestAmiId
+      KeyName: !Ref KeyPairName
+      IamInstanceProfile: !Ref CityBusEC2InstanceProfile
+      SecurityGroupIds:
+        - !Ref CityBusSecurityGroup
+      Tags:
+        - Key: Name
+          Value: citybus-flask-ec2
+
+Outputs:
+  EC2PublicIP:
+    Value: !GetAtt CityBusEC2Instance.PublicIp
+  SNSTopicArn:
+    Value: !Ref CityBusAlertsTopic
+  IAMRoleArn:
+    Value: !GetAtt CityBusEC2Role.Arn

@@ -1,0 +1,35 @@
+{
+  "region": "ap-south-1",
+  "tables": [
+    {
+      "TableName": "citybus-buses",
+      "BillingMode": "PAY_PER_REQUEST",
+      "KeySchema": [
+        { "AttributeName": "busId", "KeyType": "HASH" }
+      ],
+      "AttributeDefinitions": [
+        { "AttributeName": "busId", "AttributeType": "S" }
+      ]
+    },
+    {
+      "TableName": "citybus-routes",
+      "BillingMode": "PAY_PER_REQUEST",
+      "KeySchema": [
+        { "AttributeName": "routeId", "KeyType": "HASH" }
+      ],
+      "AttributeDefinitions": [
+        { "AttributeName": "routeId", "AttributeType": "S" }
+      ]
+    },
+    {
+      "TableName": "citybus-alerts",
+      "BillingMode": "PAY_PER_REQUEST",
+      "KeySchema": [
+        { "AttributeName": "alertId", "KeyType": "HASH" }
+      ],
+      "AttributeDefinitions": [
+        { "AttributeName": "alertId", "AttributeType": "S" }
+      ]
+    }
+  ]
+}
